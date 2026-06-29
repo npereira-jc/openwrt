@@ -1,0 +1,18 @@
+ath12k: skip bss chan info survey request (TP-Link BE800)
+
+The BE800 WBE.1.1 firmware hangs (fw silent, WMI -108) when ath12k issues
+WMI_PDEV_BSS_CHAN_INFO_REQUEST during AP bring-up (channel survey / bss-load),
+causing a crash-recovery loop. Survey data is not required to run the AP on a
+fixed channel; skip the request.
+
+--- a/drivers/net/wireless/ath/ath12k/mac.c
++++ b/drivers/net/wireless/ath/ath12k/mac.c
+@@ -12555,3 +12555,8 @@
+ 	lockdep_assert_wiphy(ath12k_ar_to_hw(ar)->wiphy);
+ 
++	/* TP-Link BE800 WBE.1.1 firmware hangs (-108) on
++	 * WMI_PDEV_BSS_CHAN_INFO_REQUEST; survey is non-essential for the AP.
++	 */
++	return;
++
+ 	if (!test_bit(WMI_TLV_SERVICE_BSS_CHANNEL_INFO_64, ar->ab->wmi_ab.svc_map) ||

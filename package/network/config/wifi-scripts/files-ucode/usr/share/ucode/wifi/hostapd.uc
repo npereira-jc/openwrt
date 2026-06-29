@@ -273,7 +273,7 @@ function device_htmode_append(config) {
 
 		case 'EHT320':
 			let eht_center_seg0_map = [
-				[ 61, 31 ], [ 125, 95 ], [ 189, 159 ], [ 221, 191 ]
+				[ 93, 63 ], [ 125, 95 ], [ 189, 159 ], [ 221, 191 ]
 			];
 
 			for (let k, v in eht_center_seg0_map)

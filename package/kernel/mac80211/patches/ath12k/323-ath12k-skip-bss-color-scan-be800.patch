@@ -1,0 +1,23 @@
+ath12k: skip BSS-color collision scan for AP (TP-Link BE800)
+
+The BE800 WBE.1.1 firmware hangs (fw silent, WMI -108) when the periodic
+BSS-color collision detection scan runs (started right after the AP vdev comes
+up). This firmware cannot handle ath12k-driven scans; skip color collision
+detection in AP mode so the AP stays up.
+
+--- a/drivers/net/wireless/ath/ath12k/mac.c
++++ b/drivers/net/wireless/ath/ath12k/mac.c
+@@ -4473,10 +4473,5 @@
+ 		if (vif->type == NL80211_IFTYPE_AP) {
+-			ret = ath12k_wmi_obss_color_cfg_cmd(ar,
+-							    arvif->vdev_id,
+-							    info->he_bss_color.color,
+-							    ATH12K_BSS_COLOR_AP_PERIODS,
+-							    info->he_bss_color.enabled);
+-			if (ret)
+-				ath12k_warn(ar->ab, "failed to set bss color collision on vdev %i: %d\n",
+-					    arvif->vdev_id,  ret);
++			/* TP-Link BE800 WBE.1.1 firmware crashes (hang, -108) on the
++			 * periodic BSS-color collision detection scan; skip for AP.
++			 */
+ 		} else if (vif->type == NL80211_IFTYPE_STATION) {
