@@ -43,3 +43,17 @@ only ch33–93, so the only valid 320 MHz block is **center-63** ("320-2"). Chan
   shares the 36–64 block.
 - 6 GHz 320 MHz: ch69 (center 63), or any primary in ch33–93.
 - 2.4 GHz 40 MHz needs `option noscan 1` in congested areas (40 MHz intolerance).
+
+## Performance: DVFS + routing throughput (~700 -> ~1.9 Gbps, software)
+- **DVFS** (A73 cores were pinned at 800 MHz): the GLINK-RPM chain in config-6.12
+  feeds the CPU regulator, but the **DTS `mp5496_l5` node had to be removed** — it's
+  `regulator-always-on` yet the RPM can't enable it (`-ENXIO`), which aborted the whole
+  qcom_rpm_smd_regulator driver, so `cpu-supply = ipq9574_s1` never registered and
+  cpufreq-dt deferred forever. With l5 dropped, s1 registers and cores scale
+  936 MHz -> 2.2 GHz. (l5's only DTS consumers are commented-out vdda-pll lines, so the
+  1.8V rail just stays bootloader-on; safe.)
+- **Single-core NET_RX wall**: all `edma_rxdesc` IRQs landed on CPU0. `files/usr/bin/
+  rx-affinity.sh` (run by `files/etc/hotplug.d/net/30-rx-affinity`) spreads RX +
+  TX-completion IRQs across all 4 cores, sets XPS, enables `wan` GSO, bumps NAPI budget.
+  Took routing from ~700 -> ~1.3 (1-flow) / ~1.9 (multi-flow) Gbps.
+- 2.5 Gbps line-rate needs PPE hardware flow-offload, absent from mainline qcom-ppe.

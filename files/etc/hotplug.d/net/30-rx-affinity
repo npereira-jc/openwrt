@@ -1,0 +1,7 @@
+#!/bin/sh
+# Spread EDMA RX/TX-completion IRQs across cores once the ethernet ports come up.
+# Single-core NET_RX softirq on CPU0 was the routing throughput bottleneck.
+[ "$ACTION" = add ] || exit 0
+case "$DEVICE" in
+	lan*|wan) [ -x /usr/bin/rx-affinity.sh ] && /usr/bin/rx-affinity.sh ;;
+esac
