@@ -1,0 +1,34 @@
+ath12k: skip unknown DMA ring module ids instead of failing (TP-Link BE800)
+
+The BE800 firmware advertises a DMA ring capability with module_id 2 (>=
+WMI_DIRECT_BUF_MAX). Mainline aborts the service-ready-ext parse with -EINVAL
+("Invalid module id 2"/"failed to parse tlv -22"), leaving radio init
+incomplete and causing hostapd to retry-storm. Skip the unknown module.
+
+--- a/drivers/net/wireless/ath/ath12k/wmi.c
++++ b/drivers/net/wireless/ath/ath12k/wmi.c
+@@ -4716,22 +4716,17 @@
+ 	for (i = 0; i < dma_caps_parse->n_dma_ring_caps; i++) {
+ 		if (le32_to_cpu(dma_caps[i].module_id) >= WMI_DIRECT_BUF_MAX) {
+-			ath12k_warn(ab, "Invalid module id %d\n",
++			ath12k_warn(ab, "ignoring unknown dma ring module id %d\n",
+ 				    le32_to_cpu(dma_caps[i].module_id));
+-			ret = -EINVAL;
+-			goto free_dir_buff;
++			continue;
+ 		}
+ 
+ 		dir_buff_caps[i].id = le32_to_cpu(dma_caps[i].module_id);
+ 		dir_buff_caps[i].pdev_id =
+ 			DP_HW2SW_MACID(le32_to_cpu(dma_caps[i].pdev_id));
+ 		dir_buff_caps[i].min_elem = le32_to_cpu(dma_caps[i].min_elem);
+ 		dir_buff_caps[i].min_buf_sz = le32_to_cpu(dma_caps[i].min_buf_sz);
+ 		dir_buff_caps[i].min_buf_align = le32_to_cpu(dma_caps[i].min_buf_align);
+ 	}
+ 
+ 	return 0;
+-
+-free_dir_buff:
+-	ath12k_wmi_free_dbring_caps(ab);
+-	return ret;
+ }

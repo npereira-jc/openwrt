@@ -1,0 +1,18 @@
+ath12k: force single-MAC for qcn9274 hw2.0 (TP-Link BE800)
+
+The TP-Link BE800 uses three single-MAC QCN9274 chips (one per band) joined
+by MLO. Mainline sets max_radios=2 for "qcn9274 hw2.0" to support split-PHY
+variants; that makes ath12k create a second WMI control endpoint (MAC1) on
+every chip (htc.c: wmi_ep_count = max_radios). The BE800 firmware is
+single-MAC and rejects the MAC1 service connect, which tears down WMI CONTROL
+(status -71) and prevents any radio from beaconing. Force single MAC.
+
+--- a/drivers/net/wireless/ath/ath12k/hw.c
++++ b/drivers/net/wireless/ath/ath12k/hw.c
+@@ -1499,7 +1499,7 @@
+ 			.m3_loader = ath12k_m3_fw_loader_driver,
+ 		},
+-		.max_radios = 2,
++		.max_radios = 1,
+ 		.single_pdev_only = false,
+ 		.qmi_service_ins_id = ATH12K_QMI_WLFW_SERVICE_INS_ID_V01_QCN9274,
